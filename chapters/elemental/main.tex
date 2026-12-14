@@ -7,20 +7,34 @@
 \section{メトリックマップに基づくナビゲーション}
 \label{sec:metric_navigation}
 
-% TODO: データ収集の教師として用いた，占有格子地図と自己位置推定に基づくナビゲーション（ROS navigation，move_base）を書く．
+メトリックマップに基づくナビゲーションは，LiDARやオドメトリなどのセンサと，事前に作成した占有格子地図などのメトリックマップを用いて，ロボットを目的地まで移動させる手法である．
+はじめに，センサの情報と地図から，ロボットが地図上のどこにいるかを推定する．
+自己位置推定には，LiDARのスキャンとオドメトリを用いるAMCL（Adaptive Monte Carlo Localization）などが用いられる．
+次に，推定した自己位置から目的地までの経路を計画し，その経路に沿うようにロボットを制御する．
+ROS navigationパッケージ\cite{ros_navigation}を用いた走行の例を\figref{fig:metric_navigation}に示す．
+この方法は，事前に取得した環境の情報を活用できる一方で，走行対象の環境ごとに地図を作成する必要がある．
+
+本研究では，データセットを収集する際に，学習環境でこのナビゲーションによりロボットを経由点列に沿って走行させる（\secref{sec:dataset}）．
+走行中に記録した自己位置から経路追従モジュールの教師を作成し，経由点に設定した通路形状から通路分類モジュールのラベルを作成する．
+学習したシステムの実行時には，メトリックマップと自己位置推定を用いない．
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.8\linewidth]{images/metric_navigation.pdf}
+  \caption{Navigation based on a metric map}
+  \label{fig:metric_navigation}
+\end{figure}
 
 \section{視覚ナビゲーションの基盤モデル}
-\label{sec:related_vnm}
+\label{sec:elemental_vnm}
 
 視覚ナビゲーションでは，複数のロボットと環境から収集したデータを用いるViNT\cite{vint}や，Transformerと拡散モデルを用いて目標指向ナビゲーションと探索を統一的に扱う\NoMaD\cite{nomad}が提案されている．
 
 ViNTは，現在と過去の観測画像およびゴール画像をEfficientNet\cite{efficientnet}で符号化し，Transformerで統合して，ゴールまでの時間的な距離と将来のwaypoint列を出力する\cite{vint}．
 異なるロボットで収集した多様な走行データで学習することで，学習に用いていない環境やロボットにも適用できることが示されている．
-ViNTでは，GPS waypointや左折・右折・直進といった高レベルの経路指示を入力とする適応も検討されているが，その指示は，事前に記録した経路の地図とその上での自己位置推定に基づいて算出される\cite{vint}．
 
 \NoMaD は，ViNTと同様の観測エンコーダに，ゴール画像の入力を確率的に隠すゴールマスキングを導入したモデルである\cite{nomad}．
 行動の生成には拡散モデル\cite{ddpm,diffusion_policy}を用い，ノイズから段階的にwaypoint列を生成することで，複数の選択肢がある場面での多峰的な行動分布を表現する．
-\NoMaD はゴール画像をマスクすることでゴール非依存の探索も行えるが，その行動は特定の目的地へ向かうものではない．
 本研究では，このゴールマスク時の観測表現に目標方向の情報を加えることで，ゴール画像を用いずに指定した方向へ進ませる．
 
 \section{画像認識の基盤モデル}
@@ -45,4 +59,16 @@ ViNTでは，GPS waypointや左折・右折・直進といった高レベルの�
 \section{Pure Pursuit}
 \label{sec:pure_pursuit}
 
-% TODO: 経路追従モジュールで用いる Pure Pursuit（経路上の前方注視点へ向かう円弧の曲率から角速度を求める制御）を書く．
+Pure Pursuitは，追従する経路上で，ロボットから前方注視距離$L$だけ離れた点（前方注視点）を目標とし，ロボットをその点へ導く円弧の曲率から操舵量を求める経路追従の手法である\cite{pure_pursuit}．
+ロボット座標系において，前方をx軸，左方向をy軸とし，前方注視点の位置を$(x, y)$とする（$x^2 + y^2 = L^2$）．
+ロボットの現在位置を通り，現在の進行方向に接し，前方注視点を通る円弧の曲率$\kappa$は，次式で表される．
+\begin{equation}
+  \kappa = \frac{2y}{L^2}
+  \label{eq:pure_pursuit}
+\end{equation}
+並進速度$v$で走行する差動二輪のロボットでは，角速度を$\omega = v\kappa$とする．
+前方注視距離を長くすると経路を滑らかに追従するが，経路の曲がりへの応答は遅くなり，短くすると応答は速くなるが，振動しやすくなる．
+
+本研究では，経路追従モジュールが生成したwaypoint列を追従する経路とし，Pure Pursuitで角速度を求める（\secref{sec:path_following}）．
+
+% TODO: 本研究で用いる前方注視距離，制御周期，速度の上限は3章で書く．
