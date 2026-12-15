@@ -7,7 +7,62 @@
 \section{実験装置}
 \label{sec:real_setup}
 
-% TODO: ロボット，カメラ，計算機を書く．
+\subsection{ロボット}
+
+実験には，i-Cart mini\cite{icart}をベースに本研究室で開発した，対向二輪型の移動ロボットを用いる．
+ロボットの仕様を\tabref{tab:real_robot}に示す．
+% TODO: ロボットの写真（fig:real_robot）を加える．
+ロボットの前方中央に1台の広角カメラを取り付け，その画像を各モジュールへ入力する．
+カメラは，床から$\SI{0.350}{m}$，車軸から$\SI{0.285}{m}$前方の位置に，水平に取り付ける．
+% TODO: カメラの型番，解像度，画角を書き，表に加える（今井の修論では SANWA SUPPLY CMS-V43BK．同じものか確認する）．
+ロボットには2D LiDARも搭載しているが，データセットの収集時の自己位置推定にのみ用い，走行時のシステムの入力には用いない．
+
+\begin{table}[tb]
+  \centering
+  \caption{Specifications of the robot}
+  \label{tab:real_robot}
+  \begin{tabular}{ll}
+    \toprule
+    Length [mm]         & 540 \\
+    Width [mm]          & 350 \\
+    Height [mm]         & 750 \\
+    Weight [kg]         & 21.1 \\
+    Wheel diameter [mm] & 155 \\
+    Caster diameter [mm] & 100 \\
+    Battery             & GS YUASA NPH5-12 (12\,V 5\,Ah $\times$ 2, lead-acid) \\
+    Driving system      & Differential drive (two-wheel) + caster \\
+    Motor               & TF-M30-24-3500-G15L/R (with built-in encoder) \\
+    Motor driver        & TF-2MD3-R6 (two-axis motor driver) \\
+    Power supply        & TF-PW36-5/12M (power board) \\
+    2D LiDAR            & HOKUYO UTM-30LX (used only for data collection) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{計算機}
+
+走行に用いた計算機の仕様を\tabref{tab:real_computer}に示す．
+通路分類，経路追従，深度推定の推論は，すべてこの計算機上で行う．
+
+\begin{table}[tb]
+  \centering
+  \caption{Hardware and software specifications used in real-world experiments}
+  \label{tab:real_computer}
+  \begin{tabular}{ll}
+    \toprule
+    Computer & GALLERIA GCR2070RGF-QCG \\
+    OS       & Ubuntu 20.04.4 LTS \\
+    CPU      & Intel Core i7-9750H @ 2.60\,GHz \\
+    GPU      & NVIDIA GeForce RTX 2070 (8\,GB GDDR6) \\
+    RAM      & 16\,GB \\
+    Storage  & SSD 1\,TB \\
+    ROS      & Noetic \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% TODO: NVIDIAドライバ，CUDA，PyTorch，Pythonの版を確認して表に加える（今井の表の値は本研究の環境と同じとは限らない）．
+%       学習に用いた計算機を別に書くか検討する．
 
 \section{実験環境}
 \label{sec:real_env}
