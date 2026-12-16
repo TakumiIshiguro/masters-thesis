@@ -7,15 +7,22 @@
 \end{center}
 \vspace{1.0zh}
 
-本研究グループでは，人間が記述したシナリオとカメラ画像に基づき，移動ロボットを目的地まで移動させるシナリオ駆動型ナビゲーションを提案してきた．
-この手法は走行時に自己位置推定を必要としないが，通路形状の認識と経路追従に用いる学習モデルは，走行対象の環境で収集したデータで学習する必要があった．
-本研究では，通路分類と経路追従に基盤モデル（DINOv2，UniDepth，NoMaD）を応用し，走行対象の環境でデータ収集や再学習を行わずに，シナリオに従って目的地まで移動できるかを検証した．
-基盤モデルの特徴抽出器を凍結し，追加した部分を主に学習することで，事前学習で獲得された表現を保つようにシステムを構成した．
-シミュレータ上で，ある棟のデータのみでファインチューニングしたシステムを走行させた結果，その棟の7例に加え，データを収集していない別の棟の6例を含む13例すべてのシナリオで目的地に到達した．
+一般的な自律移動ロボットは，事前に作成した地図とそれを用いた自己位置推定に基づいて経路を追従するが，地図と環境の不一致などにより自己位置推定が破綻すると，自律移動に失敗する．
+この問題に対し，本研究グループでは，人間が記述したシナリオとカメラ画像に基づき，地図と自己位置推定を用いずに目的地まで移動するシナリオ駆動型ナビゲーションを提案してきた．
+
+近年，大規模なデータで事前学習された基盤モデルが，学習に用いていない環境でも動作することが報告されている．
+しかし，視覚ナビゲーションの基盤モデルを用いて特定の目的地へ移動するには，目的地のゴール画像などを事前に用意する必要がある．
+
+そこで本研究では，シナリオ駆動型ナビゲーションの通路分類と経路追従に基盤モデル（DINOv2，UniDepth，NoMaD）を応用し，目標方向の決定をシナリオが，各区間の走行を基盤モデルが担うシステムを構築した．
+基盤モデルの特徴抽出器は凍結し，それ以外の部分を学習することで，事前学習で獲得された表現を保つようにした．
+
+単一の棟で収集したデータのみで学習したシステムを，その棟と，データを収集していない別の棟で走行させた．
+その結果，シミュレータでは，学習環境で70回中66回，未学習環境で60回中60回，目的地に到達した．
+実ロボットでは，学習環境で7回中7回，未学習環境で6回中6回，目的地に到達した．
+これにより，走行対象の環境で事前に走行したりデータを収集したりせずに，シナリオに従って目的地まで移動できることを示した．
 
 \vspace{1.0zh}
-% TODO: キーワードを決める．
-\noindent キーワード：
+\noindent キーワード：自律移動ロボット，基盤モデル，視覚
 
 \newpage
 \chapter*{Abstract}
@@ -26,10 +33,17 @@
 \end{center}
 \vspace{1.0zh}
 
-We have proposed scenario-driven navigation, in which a mobile robot follows a human-written scenario with camera images, without localization.
-This paper applies foundation models (DINOv2, UniDepth, and NoMaD) to its corridor classification and path following, and examines whether the robot can reach its destination without collecting data or retraining in the target environment.
-In simulation, the robot, fine-tuned only on data from one wing of a building, reached the destination in all 13 scenarios, including six in another wing where no data were collected.
+Conventional autonomous mobile robots follow a path using a prebuilt map and localization, and fail when localization breaks down, e.g., due to a mismatch between the map and the environment.
+Our research group has therefore proposed scenario-driven navigation, in which a robot follows a human-written scenario with camera images to reach its destination without a map or localization.
+
+Recently, foundation models pre-trained on large-scale data have been reported to work in environments not used for training.
+However, reaching a specific destination with visual navigation foundation models requires a goal image prepared in advance.
+
+In this study, we apply foundation models (DINOv2, UniDepth, and NoMaD) to the corridor classification and path following of scenario-driven navigation: the scenario determines the target direction, and the foundation models drive the robot along each segment, with the feature extractors frozen to preserve the pre-trained representations.
+
+The system, trained only on data from one wing of a building, was run in that wing and in another wing where no data were collected.
+The robot reached the destination in 66 of 70 and 60 of 60 runs in the training and unseen environments in simulation, and in 7 of 7 and 6 of 6 runs with a real robot.
+These results show that the robot can follow a scenario to its destination without prior traversal or data collection in the target environment.
 
 \vspace{1.0zh}
-% TODO: Keywords
-\noindent Keywords:
+\noindent Keywords: autonomous mobile robot, foundation model, vision

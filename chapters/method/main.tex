@@ -214,16 +214,12 @@ GRUの出力は全結合層とシグモイド関数により，直進方向，�
 生成するwaypoint列は8本とし，拡散モデルの反復回数は10回とする．
 \CARE には，\UniDepth が推定した深度から求めた前方近傍の点群を障害物として与える．
 これにより，幾何情報に基づく安全性を付加することを狙う．
-補正後の軌道上の1点を目標として選び，その方位から並進速度と角速度を算出する．
+\CARE の回転角の上限は$\SI{45}{\degree}$とし，補正後の軌道の向きが$\SI{30}{\degree}$を超える場合は，並進せずにその場で旋回する．
 
-目標点のロボット座標系における位置を$(x, y)$，制御周期を$\Delta t$とすると，並進速度$v$と角速度$\omega$は次式で求める．
-\begin{equation}
-  v = \frac{x}{\Delta t}, \qquad
-  \omega = \frac{1}{\Delta t}\arctan\frac{y}{x}
-  \label{eq:control}
-\end{equation}
-これはViNTおよび\NoMaD の参照実装と同じ制御則である．
-求めた速度は，並進速度$\SI{0.2}{m/s}$，角速度$\SI{0.3}{rad/s}$を上限として制限する．
-% TODO: 要確認．制御周期（model_rate 3 Hz），速度の上限，目標点の番号は
-%       vnm_ros/config/experiments/nomad_yawfix_staged_stage2/runtime.yaml，nomad.yaml，config/care.yaml から取った．
-%       目標点の番号が nomad.yaml（waypoint_index: 2）と care.yaml（waypoint_index: 4）で異なるので，実験時の値を確認する．
+補正後の軌道は，Pure Pursuit（\secref{sec:pure_pursuit}）で追従する．
+軌道は8点のwaypointからなり，隣り合うwaypointの間隔は約$\SI{0.26}{m}$である．
+前方注視距離$L$は$\SI{1.0}{m}$とし，軌道上でロボットから$L$だけ離れた点を，隣り合うwaypointの間を線形補間して求める．
+軌道の長さが$L$に満たない場合は，最後のwaypointを目標とする．
+並進速度は$v = \SI{0.25}{m/s}$で一定とし，角速度は\eqnref{eq:pure_pursuit}の曲率$\kappa$から$\omega = v\kappa$として求め，$\SI{0.8}{rad/s}$を上限とする．
+推論と制御は$\SI{4}{Hz}$で行う．
+% 値は fm_scenario_nav の vnm_ros/config/runtime.yaml，care.yaml（シミュレータは experiments/sim/config/vnm_sim/ の同名ファイル）から取った．シミュレータと実機で共通．
