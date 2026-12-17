@@ -26,10 +26,10 @@
 Transformer\cite{vaswani2017}は，Attentionによって系列の要素間の関係を扱うモデルであり，機械翻訳のために提案された．
 入力の各要素から，クエリ$Q$，キー$K$，バリュー$V$を線形変換により求め，次式でAttentionを計算する．
 \begin{equation}
-  \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+  \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\left(\frac{QK^{\top}}{\sqrt{d_{\mathrm{k}}}}\right)V
   \label{eq:attention}
 \end{equation}
-ここで，$d_k$はキーの次元数である．
+ここで，$d_{\mathrm{k}}$はキーの次元数である．
 クエリとキーの内積から各要素への重みを求め，その重みでバリューを重み付けして足し合わせることで，各要素が系列中のどの要素に注目するかを学習できる．
 畳み込みが局所的な領域のみを参照するのに対し，Attentionは1つの層で系列中のすべての要素を参照できる．
 ただし，Attentionは要素の順序を区別しないため，位置の情報を表す位置埋め込みを入力に加える．
@@ -41,12 +41,12 @@ Transformerは，複数のAttentionを並列に計算するマルチヘッドAtt
 GRU（Gated Recurrent Unit）\cite{gru}は，時系列のデータを扱う再帰型ニューラルネットワークの一種である．
 時刻$t$の入力$\boldsymbol{x}_t$と1時刻前の隠れ状態$\boldsymbol{h}_{t-1}$から，次式で隠れ状態$\boldsymbol{h}_t$を求める．
 \begin{align}
-  \boldsymbol{z}_t &= \sigma(W_z \boldsymbol{x}_t + U_z \boldsymbol{h}_{t-1}) \\
-  \boldsymbol{r}_t &= \sigma(W_r \boldsymbol{x}_t + U_r \boldsymbol{h}_{t-1}) \\
+  \boldsymbol{z}_t &= \sigma(W_{\mathrm{z}} \boldsymbol{x}_t + U_{\mathrm{z}} \boldsymbol{h}_{t-1}) \\
+  \boldsymbol{r}_t &= \sigma(W_{\mathrm{r}} \boldsymbol{x}_t + U_{\mathrm{r}} \boldsymbol{h}_{t-1}) \\
   \tilde{\boldsymbol{h}}_t &= \tanh\left(W \boldsymbol{x}_t + U(\boldsymbol{r}_t \odot \boldsymbol{h}_{t-1})\right) \\
   \boldsymbol{h}_t &= \boldsymbol{z}_t \odot \boldsymbol{h}_{t-1} + (1 - \boldsymbol{z}_t) \odot \tilde{\boldsymbol{h}}_t
 \end{align}
-ここで，$W_z$，$U_z$，$W_r$，$U_r$，$W$，$U$は重み，$\sigma$はシグモイド関数，$\odot$は要素ごとの積である．
+ここで，$W_{\mathrm{z}}$，$U_{\mathrm{z}}$，$W_{\mathrm{r}}$，$U_{\mathrm{r}}$，$W$，$U$は重み，$\sigma$はシグモイド関数，$\odot$は要素ごとの積である．
 リセットゲート$\boldsymbol{r}_t$は，新しい隠れ状態の候補$\tilde{\boldsymbol{h}}_t$を求める際に過去の隠れ状態をどの程度用いるかを決める．
 更新ゲート$\boldsymbol{z}_t$は，過去の隠れ状態を保持する割合と候補で置き換える割合を決める．
 これらのゲートにより，必要な過去の情報を保持しながら新しい入力を取り込める．
@@ -56,7 +56,7 @@ GRU（Gated Recurrent Unit）\cite{gru}は，時系列のデータを扱う再�
 \label{sec:foundation_finetune}
 
 基盤モデルは，大規模かつ多様なデータで学習され，多様な下流のタスクに適応できるモデルの総称である\cite{bommasani2021}．
-基盤モデルを特定のタスクに用いる際は，事前学習で得たパラメータを初期値とし，対象のタスクのデータで追加の学習を行う．
+基盤モデルを特定のタスクに用いる方法の一つに，事前学習で得たパラメータを初期値とし，対象のタスクのデータで追加の学習を行う方法がある．
 この追加の学習をファインチューニングと呼ぶ．
 ファインチューニングには，モデル全体のパラメータを更新する方法と，事前学習した特徴抽出器を凍結し，その出力を入力とする小さな部分のみを学習する方法がある．
 後者のうち，線形層のみを学習する方法は線形プロービングと呼ばれる．
@@ -64,8 +64,7 @@ GRU（Gated Recurrent Unit）\cite{gru}は，時系列のデータを扱う再�
 Kumarらは，事前学習で得た特徴が良く，学習時と評価時のデータの分布の違いが大きい場合，モデル全体を更新すると線形プロービングより評価時の精度が低くなることがあると報告している\cite{kumar2022}．
 その実験では，モデル全体を更新した場合，線形プロービングと比べて，学習時と同じ分布のデータでは平均2\%精度が高い一方で，分布の異なるデータでは平均7\%精度が低かった．
 この原因は，モデル全体を更新することで特徴抽出器が変化し，事前学習で獲得された特徴が損なわれるためと説明されている．
-本研究では，単一の棟で収集したデータで学習したシステムを，外観の異なる別の棟でも走行させる．
-そのため，基盤モデルの特徴抽出器を凍結し，それ以外の部分を学習する（\secref{sec:policy}）．
+本研究では，この報告に基づいて基盤モデルの特徴抽出器を凍結する（\secref{sec:policy}）．
 
 \section{画像認識の基盤モデル}
 \label{sec:related_vision}
@@ -99,7 +98,7 @@ ViTの構成は，モデルの大きさとパッチの大きさを用いて，�
 
 本研究では，その改良版であるUniDepthV2\cite{unidepthv2}の小型のモデルを用いる．
 UniDepthV2は，構成を簡素化して効率を高めるとともに，エッジの位置と鮮明さを改善する損失と，推定の不確かさの出力を加えたモデルである．
-推定した点群は，通路分類に用いる鳥瞰の占有格子と，衝突回避に用いる障害物の点群の作成に用いる．
+推定した点群から，通路分類に用いる鳥瞰の占有格子と，衝突回避のための障害物の点群を作成する．
 
 \section{拡散モデル}
 \label{sec:diffusion}
@@ -159,7 +158,7 @@ waypointは，ロボットの最高速度で正規化した相対位置で表す
 \label{sec:pure_pursuit}
 
 Pure Pursuitは，追従する経路上で，ロボットから前方注視距離$L$だけ離れた点（前方注視点）を目標とし，ロボットをその点へ導く円弧の曲率から操舵量を求める経路追従の手法である\cite{pure_pursuit}．
-ロボット座標系において，前方をx軸，左方向をy軸とし，前方注視点の位置を$(x, y)$とする（$x^2 + y^2 = L^2$）．
+ロボット座標系において，前方を$x$軸，左方向を$y$軸とし，前方注視点の位置を$(x, y)$とする（$x^2 + y^2 = L^2$）．
 ロボットの現在位置を通り，現在の進行方向に接し，前方注視点を通る円弧の曲率$\kappa$は，次式で表される．
 \begin{equation}
   \kappa = \frac{2y}{L^2}
@@ -190,8 +189,7 @@ Gazebo\cite{koenig2004}は，物理演算を含む3次元のロボットシミ�
 自己位置推定には，パーティクルフィルタを用いるモンテカルロ位置推定（MCL）が広く用いられる\cite{thrun2005}．
 MCLでは，ロボットの位置と向きの候補を多数のパーティクルで表し，オドメトリに基づいて各パーティクルを移動させたのち，LiDARの計測と地図との一致の度合いに応じて重みを与え，重みに基づいてパーティクルを選び直す．
 次に，推定した自己位置から目的地までの経路を地図上で計画し，その経路に沿うようにロボットを制御する．
-ROS navigationパッケージ\cite{ros_navigation}を用いた走行の例を\figref{fig:metric_navigation}に示す．
-この方法は，事前に取得した環境の情報を活用できる一方で，走行対象の環境ごとに地図を作成する必要がある．
+ROS Navigation Stack\cite{ros_navigation}を用いた走行の例を\figref{fig:metric_navigation}に示す．
 
 本研究では，データセットを収集する際に，学習環境でこのナビゲーションによりロボットを経由点列に沿って走行させる（\secref{sec:dataset}）．
 走行中に記録した自己位置から経路追従モジュールの教師を作成し，経由点に設定した通路形状から通路分類モジュールのラベルを作成する．
