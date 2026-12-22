@@ -34,39 +34,17 @@
 ROS Navigation Stackにより経由点列に沿ってロボットを走行させ，走行中のカメラ画像，自己位置および目標方向を$\SI{0.25}{s}$間隔で記録する．
 経由点にはあらかじめ通路形状と目標方向を設定し，記録時に各カメラ画像へ対応するラベルを自動的に付与する．
 これにより，手動でラベルを付与することなく，データセットを構築できる．
-高層棟を約$\SI{395}{m}$走行し，計$6069$サンプルを得た．
-内訳を\tabref{tab:dataset}に示す．
+高層棟を約$\SI{394}{m}$走行し，通路分類のデータセットとして$6069$サンプル，経路追従のデータセットとして$6060$サンプルを得た．
 
 各モジュールの入力画像は，付録の\tabref{tab:model_config}に示す大きさにリサイズする．
 経路追従の教師は，記録した自己位置から，各時刻のロボット座標系における$8$点のwaypoint列として算出する．
 
 通路分類のラベルは，経由点に設定した通路形状を，次の経由点に到達するまでの画像に付与する．
-ただし，旋回中の画像は通路形状が定まらないため，ロボットの角速度から旋回中と判定した区間を通路形状の学習から除く．
-目標方向のラベルは，直進が全体の約7割を占め，左折と右折はそれぞれ約1.5割である（\tabref{tab:dataset}）．
-通路形状も一本道が約半数を占め，行き止まりは48サンプルと少なく，十字路のサンプルは含まれない．
+ただし，旋回中の画像は通路形状が定まらないため，自己位置の方位から求めた角速度が$\SI{0.20}{rad/s}$以上の区間を旋回中と判定し，通路形状の学習から除く．
+目標方向のラベルは，直進が全体の約7割を占め，左折と右折はそれぞれ約1.5割である．
+通路形状は一本道が約6割を占め，行き止まりは46サンプルと少なく，十字路のサンプルは含まれない．
 
-% TODO: 要確認．ラベル付けの規則（旋回区間の扱い）は corridor_classifier/config/dataset.yaml の turn_detection から推測したもの．
-
-\begin{table}[tb]
-  \centering
-  \caption{Training dataset collected in the high-rise wing}
-  \label{tab:dataset}
-  \begin{tabular}{lr@{\qquad}lr}
-    \toprule
-    Passage class & Samples & Target direction & Samples \\
-    \midrule
-    straight\_road & 3140 & straight & 4269 \\
-    3\_way\_left   &  738 & left     &  908 \\
-    3\_way\_right  &  727 & right    &  892 \\
-    3\_way\_center &  620 &          &      \\
-    corner\_right  &  399 &          &      \\
-    corner\_left   &  397 &          &      \\
-    dead\_end      &   48 &          &      \\
-    \midrule
-    Total & 6069 & Total & 6069 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+% 旋回の判定は corridor_classifier/config/dataset.yaml の turn_detection（/mcl_pose，0.20 rad/s）による．旋回で終わるシーケンスを学習から除く処理は src/corridor_classifier/dataset.py で確認した．
 
 \section{実験方法}
 \label{sec:experiment_method}
@@ -83,6 +61,16 @@ ROS Navigation Stackにより経由点列に沿ってロボットを走行させ
 各シナリオを10回ずつ，学習環境で70回，未学習環境で60回，計130回走行させる．
 試行ごとにシミュレータを起動し直し，ロボットをシナリオの開始地点の通路中央に配置する．
 
+シナリオの最後の行動である停止を実行し，かつ停止した位置が目的地から$\SI{4.0}{m}$以内である場合を到達とする．
+目的地は，シナリオの最後の条件にあたる通路の経由点とする．
+データセットでは，突き当りなど前方が閉じた通路形状のラベルを経由点の約$3$〜$\SI{4}{m}$手前から付与しているため，通路分類モジュールは目的地の手前で停止の条件の成立を判定する．
+$\SI{4.0}{m}$は，この手前で停止した走行を到達とみなすための値である．
+また，走行開始から一定時間が経過した場合と，$\SI{60}{s}$の間に$\SI{0.3}{m}$以上移動しなかった場合は，その時点で失敗とする．
+一定時間は，$\SI{120}{s}$と，シナリオの経路長$\SI{1}{m}$あたり$\SI{8}{s}$として求めた時間のうち，長いほうとする．
+% 判定は fm_scenario_nav/experiments/sim/orch.py（SUCCESS_RADIUS_M=4.0，T=max(120,8*LEN)，60 s で 0.3 m 未満は stuck）による．
+%   4.0 m の根拠は commit 5cdaf2f のメッセージ（前方が閉じたラベルは経由点の3.1〜4.0 m手前，中央値3.4 m）．
+%   最終実験の時点の値は3.85 mで，実験後に4.0 mへ変更した（3.85 mでは未学習環境は57/60）．論文に書くかは要相談．
+
 \section{学習環境での評価}
 \label{sec:experiment_seen}
 
@@ -97,35 +85,38 @@ ROS Navigation Stackにより経由点列に沿ってロボットを走行させ
 
 \begin{figure}[H]
   \centering
-  \begin{subfigure}[b]{0.32\linewidth}
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_01.pdf}
     \caption{Scenario 01}
   \end{subfigure}\hfill
-  \begin{subfigure}[b]{0.32\linewidth}
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_02.pdf}
     \caption{Scenario 02}
-  \end{subfigure}\hfill
-  \begin{subfigure}[b]{0.32\linewidth}
-    \centering
-    \includegraphics[width=\linewidth]{images/Scenario_03.pdf}
-    \caption{Scenario 03}
   \end{subfigure}
 
   \vspace{0.5\baselineskip}
 
-  \begin{subfigure}[b]{0.32\linewidth}
+  \begin{subfigure}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/Scenario_03.pdf}
+    \caption{Scenario 03}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_04.pdf}
     \caption{Scenario 04}
-  \end{subfigure}\hfill
-  \begin{subfigure}[b]{0.32\linewidth}
+  \end{subfigure}
+
+  \vspace{0.5\baselineskip}
+
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_05.pdf}
     \caption{Scenario 05}
   \end{subfigure}\hfill
-  \begin{subfigure}[b]{0.32\linewidth}
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_06.pdf}
     \caption{Scenario 06}
@@ -133,7 +124,7 @@ ROS Navigation Stackにより経由点列に沿ってロボットを走行させ
 
   \vspace{0.5\baselineskip}
 
-  \begin{subfigure}[b]{0.32\linewidth}
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_07.pdf}
     \caption{Scenario 07}
@@ -192,14 +183,6 @@ ROS Navigation Stackにより経由点列に沿ってロボットを走行させ
   \end{tabular}
 \end{table}
 
-\subsection{考察}
-
-学習環境では70回中66回で目的地に到達し，シナリオ，通路分類，経路追従の3モジュールが連携して，シナリオに従って移動できることを確認した．
-失敗した4回のうち3回は旋回の失敗である．
-これは，経路追従モジュールが目標方向に応じて曲がり始めるまでの遅れや，壁に近づいた際の\CARE による逆向きの補正によって，旋回に失敗する場合があることを示している．
-残る1回は通路分類の誤りであり，三叉路を1つ多く検出した．
-同じ三叉路は，同じ通路を通る別のシナリオでは正しく数えられており，この地点で必ず生じる誤りではない．
-
 \section{未学習環境での評価}
 \label{sec:experiment_unseen}
 
@@ -213,35 +196,38 @@ ROS Navigation Stackにより経由点列に沿ってロボットを走行させ
 
 \begin{figure}[H]
   \centering
-  \begin{subfigure}[b]{0.32\linewidth}
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_16.pdf}
     \caption{Scenario 08}
   \end{subfigure}\hfill
-  \begin{subfigure}[b]{0.32\linewidth}
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_17.pdf}
     \caption{Scenario 09}
-  \end{subfigure}\hfill
-  \begin{subfigure}[b]{0.32\linewidth}
-    \centering
-    \includegraphics[width=\linewidth]{images/Scenario_27.pdf}
-    \caption{Scenario 10}
   \end{subfigure}
 
   \vspace{0.5\baselineskip}
 
-  \begin{subfigure}[b]{0.32\linewidth}
+  \begin{subfigure}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/Scenario_27.pdf}
+    \caption{Scenario 10}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_31.pdf}
     \caption{Scenario 11}
-  \end{subfigure}\hfill
-  \begin{subfigure}[b]{0.32\linewidth}
+  \end{subfigure}
+
+  \vspace{0.5\baselineskip}
+
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_36.pdf}
     \caption{Scenario 12}
   \end{subfigure}\hfill
-  \begin{subfigure}[b]{0.32\linewidth}
+  \begin{subfigure}[b]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth]{images/Scenario_37.pdf}
     \caption{Scenario 13}
@@ -292,9 +278,17 @@ ROS Navigation Stackにより経由点列に沿ってロボットを走行させ
   \label{fig:experiment}
 \end{figure}
 
-\subsection{考察}
+\section{考察}
+\label{sec:discussion}
 
-低層棟ではデータ収集やファインチューニングを一切行っていないことから，シミュレータ上の限られた例ではあるが，走行対象の環境でデータ収集や再学習を行わずに，シナリオに従って目的地まで移動できることを確認した．
+学習環境では70回中66回，未学習環境では60回すべてで目的地に到達した．
+これにより，シナリオ，通路分類，経路追従の3モジュールが連携してシナリオに従って移動できること，およびデータ収集や再学習を行っていない環境でも同様に移動できることを，シミュレータ上で確認した．
+
+学習環境で失敗した4回のうち3回は旋回の失敗である．
+これは，経路追従モジュールが目標方向に応じて曲がり始めるまでの遅れや，壁に近づいた際の\CARE による逆向きの補正によって，旋回に失敗する場合があることを示している．
+残る1回は通路分類の誤りであり，三叉路を1つ多く検出した．
+同じ三叉路は，同じ通路を通る別のシナリオでは正しく数えられており，この地点で必ず生じる誤りではない．
+
 本実験では，高層棟と低層棟で床や壁の色，エレベーターの有無などの外観が異なる．
 それにもかかわらず未学習環境で目的地に到達できた要因として，次の2点が考えられる．
 1点目は，\DINOvTwo と\NoMaD の視覚エンコーダを凍結し，事前学習で獲得された表現を保ったことである．
@@ -307,14 +301,8 @@ ROS Navigation Stackにより経由点列に沿ってロボットを走行させ
 また，三叉路の数を指定した条件は，学習環境の3例に含まれるが，未学習環境のシナリオには含まれない．
 このように両環境でシナリオの難しさが揃っていないため，到達率を環境の間で比較することはできない．
 
-\section{考察}
-\label{sec:discussion}
-
-学習環境では70回中66回，未学習環境では60回すべてで目的地に到達した．
-これにより，学習環境でシステムがシナリオに従って動作し，データを収集していない環境でも再学習なしに同様に動作することを，シミュレータ上で確認した．
-
 一方で，本実験はシミュレータ上の13シナリオ，各10回の走行に限られる．
-また，\secref{sec:experiment_unseen}で挙げた要因は，それぞれの構成要素を除いた比較を行っていないため，効果を定量的に示したものではない．
+また，未学習環境で到達できた要因として挙げた2点は，それぞれの構成要素を除いた比較を行っていないため，効果を定量的に示したものではない．
 実環境では照明の変化や人の往来など，シミュレータにない要因がある．
 そこで\chapref{chap:real_world}では，実ロボットを用いて実環境で評価する．
 

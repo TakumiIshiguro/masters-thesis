@@ -12,7 +12,12 @@
 \label{sec:appendix_model}
 
 通路分類モジュールと経路追従モジュールの構成を\tabref{tab:model_config}に示す．
-また，システムで用いるモデルのパラメータ数を\tabref{tab:param_count}に示す．
+鳥瞰の占有格子に投影する点の高さの範囲と，セルを占有とみなす点の数は，シミュレータと実ロボットで異なる値とした．
+実ロボットでは，推定された床面の一部が障害物として投影されるのを避けるため，高さの範囲を狭めた．
+これら以外の構成は，シミュレータと実ロボットで共通である．
+
+システムで用いるモデルのパラメータ数を\tabref{tab:param_count}に示す．
+このうち学習するのは，通路分類で追加した層と，経路追従の目標方向の埋め込みおよび拡散モデルである．
 
 \begin{table}[H]
   \centering
@@ -26,8 +31,10 @@
     Input image size & $224\times224$ \\
     RGB feature (CLS and 3 regional means) & $4\times384 = 1536$ dim. \\
     BEV range & Forward \SIrange{0.1}{5.1}{m}, lateral $\pm\SI{3.5}{m}$ \\
+    BEV height range (sim.\ / real) & \SIrange{0.05}{1.6}{m} / \SIrange{0.70}{1.25}{m} \\
     BEV cell size & \SI{0.1}{m} \\
     BEV grid size & $50\times70$ \\
+    Points for an occupied cell (sim.\ / real) & 80 / 30 \\
     BEV feature & CNN, mean over $4\times4$ regions, 128 dim. \\
     Fully connected layer before GRU & 256 dim. \\
     GRU & 1 layer, 256 hidden dim. \\
@@ -35,7 +42,8 @@
     \multicolumn{2}{l}{\textit{Path following}} \\
     Input images & 4 frames, $96\times96$ \\
     Condition vector & 256 dim. \\
-    Direction embedding & 3-layer MLP \\
+    Direction embedding & Embedding (64 dim.), 2-layer MLP \\
+    Gain of the direction embedding & Learnable (initial value 4.0) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -48,20 +56,19 @@
     \toprule
     Module & Model & Parameters \\
     \midrule
-    Corridor classification & \DINOvTwo{} ViT-S/14 (frozen) & （要確認） \\
-                            & \UniDepth{}（版を要確認） & （要確認） \\
-                            & Added layers (CNN, FC, GRU) & （要確認） \\
+    Corridor classification & \DINOvTwo{} ViT-S/14 (frozen) & 21,628,800 \\
+                            & UniDepthV2-S (frozen) & 34,184,323 \\
+                            & Added layers (CNN, FC, GRU) & 1,180,483 \\
     \midrule
-    Path following          & \NoMaD & approx.\ 19M \\
-                            & Direction embedding & （要確認） \\
+    Path following          & \NoMaD & 18,259,915 \\
+                            & Direction embedding & 20,993 \\
     \midrule
-    Total                   & & approx.\ 75M \\
+    Total                   & & 75,274,514 \\
     \bottomrule
   \end{tabular}
 \end{table}
-% TODO: 各行のパラメータ数を実装で数えて記入する（例：sum(p.numel() for p in model.parameters())）．
-%       UniDepthV2のどの大きさのモデル（S/B/L）を用いたかを確認する．
-%       NoMaDの約1900万は2.2節（NoMaDの論文）の値．目標方向の埋め込みを含めた合計が約7500万になるか確認する．
+% 値は test_ws/src/fm_scenario_nav の weights/sim.pth（real.pth も同数）と UniDepth/weights/unidepth_v2_vits14_hf の重みのテンソルの要素数を数えたもの（BatchNormの統計量とマスクなどのバッファを除く）．
+%   NoMaDの元の重み（約1905万）は，使われないTransformer層 sa_layer（789,760）を含むため，本研究のモデルとは数が異なる．
 
 \section{学習のパラメータ}
 \label{sec:appendix_training}
@@ -78,15 +85,19 @@
     Parameter & Value \\
     \midrule
     Loss                    & Binary cross-entropy for each direction \\
-    Optimizer               & AdamW \\
-    Learning rate           & $1\times10^{-3}$ \\
-    Weight decay            & $1\times10^{-4}$ \\
-    Learning-rate schedule  & Cosine \\
+    Optimizer               & AdamW ($\beta_1=0.9$, $\beta_2=0.999$) \\
+    Learning rate           & $5\times10^{-5}$ (\DINOvTwo{} is frozen) \\
+    Weight decay            & $1\times10^{-2}$ \\
+    Batch size              & 8 \\
+    Epochs                  & 7 \\
+    Learning-rate schedule  & Warm-up for 2 epochs, then cosine decay to 0.1 times \\
+    Data augmentation       & Horizontal flip ($p=0.5$), \\
+                            & BEV shift of up to \SI{0.7}{m} and rotation of up to \SI{6}{\degree} \\
+    Mixed precision         & Used \\
     \bottomrule
   \end{tabular}
 \end{table}
-% TODO: 要確認．値は corridor_classifier/config/model.yaml，training.yaml の現在の設定から取った．
-%       SI原稿の実験で用いた重み（weights/production/bevwall_pool4.pth）を学習したときのエポック数（10か7か）とバッチサイズを確認し，表に加える．
+% 値は test_ws/src/fm_scenario_nav/corridor_classifier/weights/sim.pth，real.pth に保存された学習設定から取った（両者で同じ）．
 
 \begin{table}[H]
   \centering
@@ -100,12 +111,16 @@
     Learning rate of the diffusion model     & (frozen)         & $2\times10^{-6}$ \\
     Epochs                                   & 20               & 12 \\
     Batch size                               & 64               & 64 \\
-    Learning-rate schedule                   & \multicolumn{2}{l}{Warm-up followed by cosine} \\
+    Learning rate of the gain                & $5\times10^{-2}$ & $2\times10^{-2}$ \\
+    Weight decay                             & $1\times10^{-4}$ & $1\times10^{-4}$ \\
+    Gradient clipping (norm)                 & 1.0              & 1.0 \\
+    Warm-up epochs                           & 4                & 2 \\
+    Learning-rate schedule                   & \multicolumn{2}{l}{Warm-up, then cosine (to 0.1 times)} \\
+    Loss weight of each target direction     & \multicolumn{2}{l}{$\propto n^{-1/2}$ ($n$: number of samples)} \\
     \bottomrule
   \end{tabular}
 \end{table}
-% TODO: 要確認．値は vnm_ros/config/experiments/nomad_yawfix_staged_stage1，stage2 の nomad.yaml から取った．
-%       SI原稿の実験でこの設定の重みを用いたか確認する．
+% 値は test_ws/src/fm_scenario_nav/vnm_ros/weights/sim_stage1.pth，sim.pth，real_stage1.pth，real.pth に保存された学習設定から取った（シミュレータと実ロボットで同じ）．
 
 \section{推論と制御のパラメータ}
 \label{sec:appendix_inference}
@@ -137,7 +152,8 @@
 \section{計算機}
 \label{sec:appendix_computer}
 
-学習と\chapref{chap:experiment}のシミュレータ実験に用いた計算機の仕様を\tabref{tab:sim_computer}に示す．
+モデルの学習と\chapref{chap:experiment}のシミュレータ実験に用いた計算機の仕様を\tabref{tab:sim_computer}に示す．
+\chapref{chap:real_world}の実ロボット実験で用いたモデルも，この計算機で学習した．
 \chapref{chap:real_world}の実ロボット実験に用いた計算機は，\tabref{tab:real_computer}に示した．
 
 \begin{table}[H]
@@ -146,14 +162,18 @@
   \label{tab:sim_computer}
   \begin{tabular}{ll}
     \toprule
-    Computer & （要確認） \\
-    OS       & （要確認） \\
-    CPU      & （要確認） \\
-    GPU      & （要確認） \\
-    RAM      & （要確認） \\
-    ROS      & （要確認） \\
-    Simulator & Gazebo（版を要確認） \\
+    Computer  & Custom-built PC (ASRock B550M Phantom Gaming 4) \\
+    OS        & Ubuntu 20.04.6 LTS \\
+    CPU       & AMD Ryzen 7 5700X \\
+    GPU       & NVIDIA GeForce RTX 3060 (12\,GB) \\
+    RAM       & 32\,GB \\
+    Storage   & SSD 1\,TB and 500\,GB \\
+    ROS       & Noetic \\
+    Simulator & Gazebo 11.15.1 \\
+    NVIDIA driver & 550.144.03 \\
+    Python    & 3.8.10 \\
+    PyTorch   & 2.4.1 (CUDA 12.1) \\
     \bottomrule
   \end{tabular}
 \end{table}
-% TODO: 学習とシミュレータ実験に用いた計算機の仕様を記入する．学習とシミュレータで計算機が異なる場合は分ける．
+% 値はこの計算機（takumi-desktop）で hostnamectl，lscpu，nvidia-smi，free，lsblk，gazebo --version などにより確認した（2026-12-22）．
