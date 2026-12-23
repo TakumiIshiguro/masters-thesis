@@ -11,7 +11,7 @@
 システムの構成を\figref{fig:system}に示す．
 システムは，次の3つのモジュールから構成される．
 \begin{itemize}
-  \item シナリオモジュール：人間が「次の角まで直進．左折．」のような自然言語に近い定型表現で記述した道順を，条件と行動の組に分解する．現在の行動を目標方向として経路追従モジュールへ与え，通路分類の結果から条件の成立を判定する．
+  \item シナリオモジュール：人間が「次の角まで直進．左折．」のような定型表現で記述した道順を，条件と行動の組に分解する．現在の行動を目標方向として経路追従モジュールへ与え，通路分類の結果から条件の成立を判定する．
   \item 通路分類モジュール：観測画像から角や交差点などの通路形状を推定する．
   \item 経路追従モジュール：観測画像と目標方向に基づいてwaypoint列を生成し，ロボットを通路に沿って走行させる．
 \end{itemize}
@@ -42,14 +42,15 @@
 \label{sec:policy}
 
 本研究では，ファインチューニングに用いていない環境においても，目的地まで移動可能かを調査する．
-そのため，通路分類と経路追従には大規模データで事前学習された基盤モデルを用い，単一の棟で収集したデータによるファインチューニングで事前学習の表現が損なわれないようにする．
-具体的には，基盤モデルの特徴抽出器を凍結し，それ以外の部分を学習する．
+そのため，通路分類と経路追従には大規模データで事前学習された基盤モデルを用い，単一の棟で収集したデータによるファインチューニングで事前学習の表現ができるだけ損なわれないようにする．
+具体的には，\UniDepth は学習済みのまま用い，\DINOvTwo と\NoMaD は特徴抽出器を凍結して，それ以外の部分を学習する．
 
 単一の棟で収集したデータは，床や壁の色，照明などの外観が限られている．
 このデータで特徴抽出器まで更新すると，モデルが学習環境の外観に依存した特徴を獲得し，\secref{sec:foundation_finetune}で述べたKumarらの報告\cite{kumar2022}のように，外観の異なる環境で性能が低下するおそれがある．
 特徴抽出器を凍結すれば，事前学習で獲得された汎用的な表現をそのまま利用しつつ，本研究のタスクに必要な出力を得られると考える．
 また，外観に依存しにくい幾何的な情報として，単眼深度推定の結果を併用する．
 
+\clearpage
 \section{シナリオモジュール}
 \label{sec:scenario_module}
 
@@ -65,10 +66,8 @@
 シナリオで用いる語彙を\tabref{tab:scenario_vocabulary}に示す．
 通路の特徴には「左手に」「右手に」のように方向を付けることができ，「左手に通路が見えるまで直進．」は，左側に分岐が現れるまで直進することを表す．
 順番は「3番目の三叉路まで」のように数で指定し，省略した場合は次に現れる通路を対象とする．
-行動の「向く」と「曲がる」は，方向の「左」「右」と組み合わせて，左折と右折として扱う．
-方向の「後ろ」と「後方」は解析できるが，対応する目標方向がないため，本研究では用いない．
 
-\begin{table}[tb]
+\begin{table}[H]
   \centering
   \caption{Vocabulary of the scenario}
   \label{tab:scenario_vocabulary}
@@ -76,47 +75,48 @@
     \toprule
     要素 & 語彙 \\
     \midrule
-    通路の特徴 & 一本道，三叉路，行き止まり，十字路，突き当り，曲がり角，角，通路，交差点 \\
-    方向 & 前，前方，右，右手，左，左手，後ろ，後方 \\
+    通路の特徴 & 一本道，三叉路，突き当り，曲がり角，角，通路，交差点 \\
+    方向 & 前，前方，右，右手，左，左手 \\
     順番 & 〜つ目，〜番目，次 \\
-    行動 & 直進，前進，右折，左折，向く，曲がる，停止 \\
+    行動 & 直進，前進，右折，左折，停止 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-% TODO: 語彙は scenario_navigation/scripts/scenario_parser_jsk.py から取った．
-%       「突き当り」と「行き止まり」の違いなど，条件判定の規則（cmd_dir_executor_detailed.cpp）を確認して書き足す．
-% 「向く」「曲がる」は scenario_parser_jsk.py で turn_ + 方向（turn_left，turn_right，turn_back）に変換される．
-%   cmd_dir_executor_detailed.cpp は turn_left と turn_right のみ目標方向を設定するため，turn_back は実行できない．
+% 語彙は scenario_navigation/scripts/scenario_parser_jsk.py から取った．
+% 条件が成立する通路形状は cmd_dir_executor_detailed.cpp の targetLabelsForStep（次の旋回の可否は nextTurnFeasibleAtStep）で確認した．
+%   行き止まり（dead_end）と十字路（crossroads）は targetLabelsForStep に分岐がなく，成立する通路形状がない．
+% パーサの語彙にある「後ろ」「後方」「向く」「曲がる」は，実験の13シナリオで使っていないため表に載せない．
 
+\clearpage
 \section{通路分類モジュール}
 \label{sec:corridor_classifier}
 
 \subsection{概要}
 
 通路分類モジュールの構成を\figref{fig:corridor_classifier}に示す．
-本モジュールは，直進方向，右分岐，左分岐の有無を推定し，その組合せから通路形状を出力する．
+本モジュールは，直進方向，左分岐，右分岐の有無を推定し，その組合せから通路形状を出力する．
 例えば，直進方向と右分岐が存在し，左分岐が存在しないと判定した場合，「右に分岐のある三叉路（3\_way\_right）」という通路形状を出力する．
 3方向の有無と通路形状の対応を\tabref{tab:passage_directions}に示す．
 通路形状を直接分類するのではなく，3方向の有無を独立に推定する．
 各方向の出力は画像中の左，中央，右の領域の見え方と対応するため，学習データの少ない通路形状でも，他の通路形状と各方向の判定を共有できる．
 
-\begin{table}[tb]
+\begin{table}[H]
   \centering
   \caption{Passage classes and the presence of each direction}
   \label{tab:passage_directions}
-  \begin{tabular}{lccc}
+  \begin{tabular}{llccc}
     \toprule
-    Passage class & Front & Left & Right \\
+    通路形状 & Passage class & Front & Left & Right \\
     \midrule
-    straight\_road & \checkmark & & \\
-    3\_way\_left   & \checkmark & \checkmark & \\
-    3\_way\_right  & \checkmark & & \checkmark \\
-    3\_way\_center & & \checkmark & \checkmark \\
-    cross\_road    & \checkmark & \checkmark & \checkmark \\
-    corner\_left   & & \checkmark & \\
-    corner\_right  & & & \checkmark \\
-    dead\_end      & & & \\
+    一本道 & straight\_road & \checkmark & & \\
+    左に分岐のある三叉路 & 3\_way\_left   & \checkmark & \checkmark & \\
+    右に分岐のある三叉路 & 3\_way\_right  & \checkmark & & \checkmark \\
+    左右に分岐のある三叉路 & 3\_way\_center & & \checkmark & \checkmark \\
+    十字路 & cross\_road    & \checkmark & \checkmark & \checkmark \\
+    左への曲がり角 & corner\_left   & & \checkmark & \\
+    右への曲がり角 & corner\_right  & & & \checkmark \\
+    行き止まり & dead\_end      & & & \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -142,8 +142,7 @@ CLSトークンと3つの領域の平均を結合したベクトルを，RGB画�
 
 RGB画像の特徴に加えて，\UniDepth により推定した深度から床面と天井を除いた壁面および障害物の点群を求め，水平面へ投影した鳥瞰（BEV: Bird's-Eye View）の占有格子を用いる．
 具体的には，ロボットの前方と左右の一定の範囲にある壁面および障害物の点を格子に投影し，占有格子を作成する．
-各格子には，点が存在するかどうかを2値で与える．
-点の数をそのまま用いると，カメラからの距離や壁面の材質によって値が変わるためである．
+各セルには，投影された点の数が一定数以上であれば1，それ以外は0を与える．
 
 占有格子は3層の畳み込み層からなるCNNで処理し，出力を$4\times4$の領域ごとに平均して占有格子の特徴とする．
 格子全体を1つの値に平均すると，通路の開口部がどこにあるかという情報が失われるため，領域ごとに平均して位置の情報を残す．
@@ -156,17 +155,9 @@ RGB画像の特徴と占有格子の特徴を結合し，GRU\cite{gru}により�
 GRUには，$\SI{0.25}{s}$間隔の観測から4フレーム間隔（$\SI{1.0}{s}$間隔）で取り出した3フレームを与える．
 GRUの出力は全結合層とシグモイド関数により，直進方向，左分岐，右分岐それぞれの存在確率に変換する．
 各確率は閾値$0.5$で2値化し，\tabref{tab:passage_directions}に従って通路形状を求める．
-
-\subsection{学習と実行時の処理}
-
 学習では，3方向それぞれの有無に対する2値交差エントロピーを損失とし，最適化にはAdamW\cite{adamw}を用いる．
-学習率などのパラメータは付録の\tabref{tab:param_corridor}に示す．
-データセットの作成方法は\secref{sec:dataset}で述べる．
 
-実行時は，経路追従モジュールと同じ周期（付録の\tabref{tab:param_inference}）で推論する．
-1フレームだけの誤分類で条件が成立しないよう，同じ分類結果が3フレーム連続したときに出力を切り替える．
-また，学習データには旋回中の画像の通路形状を含めていないため，ロボットが旋回している間は推論を行わず，旋回中であることを出力する．
-
+\clearpage
 \section{経路追従モジュール}
 \label{sec:path_following}
 
@@ -179,11 +170,12 @@ waypoint列の生成には，複数環境の走行データで事前学習され
 このベクトルを条件として，拡散モデルが将来8点のwaypoint列を生成する．
 
 目標方向は埋め込みベクトルに変換し，\NoMaD の視覚エンコーダがRGB画像から得る条件ベクトルへ加算する．
-目標方向は直進，左折，右折の3通りのone-hotベクトルで表し，多層パーセプトロンで条件ベクトルと同じ次元の埋め込みに変換する．
+この変換では，直進，左折，右折の3通りの目標方向のそれぞれに対応する学習可能なベクトルを，2層の多層パーセプトロンで条件ベクトルと同じ次元にする．
 入力画像の大きさや条件ベクトルの次元は付録の\tabref{tab:model_config}に示す．
 条件ベクトルを置き換えるのではなく加算とするのは，事前学習で獲得された観測の表現をできるだけ保ったまま，目標方向の情報を付加するためである．
 
-\begin{figure}[tb]
+\begin{figure}[H]
+  \vspace{0.8\baselineskip}
   \centering
   \resizebox{\linewidth}{!}{\input{images/path_following_module}}
   \caption{Path-following module}
@@ -196,6 +188,7 @@ waypoint列の生成には，複数環境の走行データで事前学習され
 第1段階では拡散モデルも凍結し，目標方向の埋め込みのみを学習する．
 これは，目標方向の埋め込みが十分に形成されていない学習初期に，拡散モデルの事前学習済みのパラメータが大きく変化することを避けるためである．
 第2段階では拡散モデルの凍結を解き，小さい学習率で適合させる．
+両段階とも，加えたノイズと拡散モデルが予測したノイズの平均二乗誤差（\eqnref{eq:diffusion_loss}）を損失とし，最適化にはAdamW\cite{adamw}を用いる．
 各段階の学習率，エポック数およびバッチサイズは付録の\tabref{tab:param_path}に示す．
 
 目標方向のラベルは直進に偏るため（\secref{sec:dataset}），損失には各方向の出現頻度に応じた重みを与える．

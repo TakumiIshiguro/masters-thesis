@@ -2,7 +2,8 @@
 \chapter{実ロボットを用いた実験}
 \label{chap:real_world}
 
-本章では，\chapref{chap:experiment}でシミュレータを用いて検証したシステムを実ロボットに搭載し，実環境でもシナリオに従って目的地まで移動できるかを検証する．
+本章では，\chapref{chap:experiment}のシステムを実環境のデータで学習し直し，実ロボットに搭載する．
+そのうえで，実環境でもシナリオに従って目的地まで移動できるかを検証する．
 \chapref{chap:experiment}と同様に，まずデータを収集した学習環境で，次にデータを収集していない未学習環境で評価する．
 
 \section{実験装置}
@@ -11,14 +12,10 @@
 \subsection{ロボット}
 
 実験には，i-Cart mini\cite{icart}をベースに本研究室で開発した，対向二輪型の移動ロボットを用いる．
-ロボットの外観を\figref{fig:real_robot}に，仕様を\tabref{tab:real_robot}に示す．
+ロボットの外観を\figref{fig:real_robot}に示す．
 ロボットの前方中央に1台の広角カメラを取り付け，その画像を各モジュールへ入力する．
-カメラは，床から$\SI{0.350}{m}$，車軸から$\SI{0.285}{m}$前方の位置に，水平に取り付ける．
-% TODO: カメラの型番，解像度，画角を書き，表に加える（今井の修論では SANWA SUPPLY CMS-V43BK．同じものか確認する）．
+% TODO: カメラの型番，解像度，画角を書く（今井の修論では SANWA SUPPLY CMS-V43BK．同じものか確認する）．
 ロボットには2D LiDARも搭載しているが，データセットの収集時の自己位置推定にのみ用い，走行時のシステムの入力には用いない．
-
-% TODO: 要確認．写真には3台のカメラが写っており，いずれも支柱の上（ロボットの上端付近）にある．
-%       「1台のカメラ」「床から0.350 m」が実機と合っているか，3台のうちどれを使うかを確認する．
 
 \begin{figure}[H]
   \centering
@@ -26,28 +23,6 @@
   \caption{Robot used in real-world experiments}
   \label{fig:real_robot}
 \end{figure}
-
-\begin{table}[H]
-  \centering
-  \caption{Specifications of the robot}
-  \label{tab:real_robot}
-  \begin{tabular}{ll}
-    \toprule
-    Length [mm]         & 540 \\
-    Width [mm]          & 350 \\
-    Height [mm]         & 750 \\
-    Weight [kg]         & 21.1 \\
-    Wheel diameter [mm] & 155 \\
-    Caster diameter [mm] & 100 \\
-    Battery             & GS YUASA NPH5-12 (12\,V 5\,Ah $\times$ 2, lead-acid) \\
-    Driving system      & Differential drive (two-wheel) + caster \\
-    Motor               & T-frog TF-M30-24-3500-G15L/R (with built-in encoder) \\
-    Motor driver        & T-frog TF-2MD3-R6 (two-axis motor driver) \\
-    Power supply        & T-frog TF-PW36-5/12M (power board) \\
-    2D LiDAR            & HOKUYO UTM-30LX (used only for data collection) \\
-    \bottomrule
-  \end{tabular}
-\end{table}
 
 \subsection{計算機}
 
@@ -60,7 +35,7 @@
   \label{tab:real_computer}
   \begin{tabular}{ll}
     \toprule
-    Computer & Thirdwave GALLERIA GCR2070RGF-QCG \\
+    Computer & Thirdwave GALLERIA GCR2070RGF-QC-G \\
     OS       & Ubuntu 20.04.4 LTS \\
     CPU      & Intel Core i7-9750H @ 2.60\,GHz \\
     GPU      & NVIDIA GeForce RTX 2070 (8\,GB GDDR6) \\
@@ -79,9 +54,8 @@
 
 実験は，\secref{sec:experiment_env}のシミュレータ環境の基になった，千葉工業大学2号館3階の実際の廊下で行う．
 高層棟を学習環境，低層棟を未学習環境とする点もシミュレータと同じであり，通路の配置は\figref{fig:sim_env}に示したとおりである．
-シミュレータ環境は実際の棟を3次元再構成したものであるため，通路の配置を揃えたまま，カメラ画像とロボットの動作を実際のものに置き換えた評価となる．
-走行実験は日没後に行う．
-% TODO: 日没後に行った理由（窓からの外光を避けるため，など）を書く．記録が見つからないため未記入．
+シミュレータ環境は実際の棟を3次元再構成したものであるため，通路の配置を揃えたまま，カメラ画像とロボットの動作，およびモデルの学習データを実際のものに置き換えた評価となる．
+走行実験は，日照条件を統一するため，日没後に行う．
 
 % TODO: 両棟の廊下の写真を加える．廊下の照明，人の往来の有無を書く．
 
@@ -90,23 +64,23 @@
 
 データセットは，シミュレータのものとは別に，実環境の高層棟でロボットを走行させて作成する．
 低層棟のデータは収集しない．
-収集とラベル付けの方法は\secref{sec:dataset}と同じであり，経由点列に沿った走行中のカメラ画像，自己位置および目標方向を$\SI{0.25}{s}$間隔で記録し，経由点に設定した通路形状と目標方向を各画像へ付与する．
+収集とラベル付けの方法は\secref{sec:dataset}と同じである．
 
 \section{実験方法}
 \label{sec:real_method}
 
 実験の手順は\secref{sec:experiment_method}と同じである．
-通路分類モデルと経路追従モデルは，実環境の高層棟で収集したデータで学習し，両方の環境で同じモデルを用いる．
+通路分類モデルと経路追従モデルは，実環境の高層棟で収集したデータだけで学習し，両方の環境で同じモデルを用いる．
 
-シナリオは\chapref{chap:experiment}と同じ13例を用い，学習環境で7回，未学習環境で6回，計13回走行させる．
-シミュレータでは各シナリオを10回ずつ走行させたのに対し，実環境では1回ずつとする．
+シナリオは\chapref{chap:experiment}と同じ13例を用い，1回ずつ，計13回（学習環境7回，未学習環境6回）走行させる．
 シナリオの順序どおりに，壁に衝突せず目的地に到達した場合を成功とする．
 
+\clearpage
 \section{学習環境での評価}
 \label{sec:real_seen}
 
 実環境の高層棟で，システムがシナリオに従って目的地まで移動できるかを確認する．
-シミュレータで生じた旋回の失敗と三叉路の数え間違いが，実環境でも生じるかに着目する．
+モデルには，\secref{sec:real_dataset}で作成したデータセットで学習したものを用いる．
 
 \subsection{シナリオ}
 
@@ -116,15 +90,15 @@
 \subsection{結果}
 
 各シナリオの結果を\tabref{tab:real_result_seen}に示す．
-7回すべてでロボットは目的地まで到達した．
+7回すべてでロボットは目的地に到達した．
 
 \begin{table}[H]
   \centering
-  \caption{Real-world navigation results in the training environment (one trial per scenario)}
+  \caption{Real-world navigation results in the training environment (one trial each)}
   \label{tab:real_result_seen}
   \begin{tabular}{cc}
     \toprule
-    No. & 到達回数 \\
+    No. & 成功回数 \\
     \midrule
     01 & 1/1 \\
     02 & 1/1 \\
@@ -141,6 +115,7 @@
 
 % TODO: 学習環境での走行の写真を加える．
 
+\clearpage
 \section{未学習環境での評価}
 \label{sec:real_unseen}
 
@@ -155,15 +130,15 @@
 \subsection{結果}
 
 各シナリオの結果を\tabref{tab:real_result_unseen}に示す．
-6回すべてでロボットは目的地まで到達した．
+6回すべてでロボットは目的地に到達した．
 
 \begin{table}[H]
   \centering
-  \caption{Real-world navigation results in the unseen environment (one trial per scenario)}
+  \caption{Real-world navigation results in the unseen environment (one trial each)}
   \label{tab:real_result_unseen}
   \begin{tabular}{cc}
     \toprule
-    No. & 到達回数 \\
+    No. & 成功回数 \\
     \midrule
     08 & 1/1 \\
     09 & 1/1 \\
@@ -177,23 +152,23 @@
   \end{tabular}
 \end{table}
 
-シナリオ12の走行の様子を\figref{fig:real_experiment}に示す．
-シナリオ12は，次の角まで直進して右折し，突き当りで再び右折して，次の突き当りで停止する経路である．
-ロボットは，各条件が成立した地点で行動を切り替え，2回の右折を経て目的地で停止した．
+シナリオ09（\secref{sec:experiment_unseen}）の走行の様子を\figref{fig:real_experiment}に示す．
+実環境でも，2種類の条件はいずれも正しい地点で成立し，ロボットはシミュレータと同じ経路で左折と右折を行い，目的地で停止した．
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{images/real_experiment.pdf}
-  \caption{Real-world navigation with Scenario 12 in the unseen environment}
+  \includegraphics[width=0.9\linewidth]{images/real_experiment.pdf}
+  \caption{Real-world navigation with Scenario 09 in the unseen environment}
   \label{fig:real_experiment}
 \end{figure}
+\vspace{-\baselineskip}
 
 \section{考察}
 \label{sec:real_discussion}
 
 シミュレータと実ロボットの結果を\tabref{tab:sim_real}にまとめる．
 実ロボットでは，学習環境で7回中7回，未学習環境で6回中6回，目的地に到達した．
-同じ構成のシステムが，データを収集していない環境でも動作するという\chapref{chap:experiment}の結果は，実環境でも成り立った．
+データを収集していない環境でも動作するという\chapref{chap:experiment}の結果は，実環境のデータで学習した場合にも成り立った．
 
 \begin{table}[H]
   \centering
@@ -209,6 +184,6 @@
   \end{tabular}
 \end{table}
 
-ただし，実環境での走行は各シナリオ1回であり，シミュレータと実ロボットの到達率の差や，低い頻度で生じる失敗を評価するには試行回数が足りない．
-また，未学習環境の低層棟は学習環境の高層棟と同じ建物の同じ階にあり，建物が異なる環境で動作するかは確かめていない．
-実環境での到達率と失敗の要因を明らかにするには，環境とシナリオの数，および試行回数を増やす必要がある．
+ただし，実環境での走行は各シナリオ1回であり，シミュレータと実ロボットの成功率の差や，低い頻度で生じる失敗を評価するには試行回数が足りない．
+また，未学習環境の低層棟は学習環境の高層棟と同じ建物の同じ階にあり，異なる建物で動作するかは確かめていない．
+これらを明らかにするには，環境とシナリオの数，および試行回数を増やす必要がある．

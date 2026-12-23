@@ -11,13 +11,36 @@
 \section{モデルの構成}
 \label{sec:appendix_model}
 
+システムで用いるモデルのパラメータ数を\tabref{tab:param_count}に示す．
+\NoMaD の値は，公開されている学習済みの重みから，計算に使われないTransformer層（約79万）を除いた数であり，\secref{sec:elemental_vnm}で述べた約1900万より小さい．
+これらのうち学習するのは，通路分類で追加した層と，経路追従の目標方向の埋め込みおよび拡散モデルである．
+
 通路分類モジュールと経路追従モジュールの構成を\tabref{tab:model_config}に示す．
 鳥瞰の占有格子に投影する点の高さの範囲と，セルを占有とみなす点の数は，シミュレータと実ロボットで異なる値とした．
 実ロボットでは，推定された床面の一部が障害物として投影されるのを避けるため，高さの範囲を狭めた．
 これら以外の構成は，シミュレータと実ロボットで共通である．
 
-システムで用いるモデルのパラメータ数を\tabref{tab:param_count}に示す．
-このうち学習するのは，通路分類で追加した層と，経路追従の目標方向の埋め込みおよび拡散モデルである．
+\begin{table}[H]
+  \centering
+  \caption{Number of parameters of the models}
+  \label{tab:param_count}
+  \begin{tabular}{llr}
+    \toprule
+    Module & Model & Parameters \\
+    \midrule
+    Corridor classification & \DINOvTwo{} ViT-S/14 (frozen) & 21,628,800 \\
+                            & UniDepthV2-S (frozen) & 34,184,323 \\
+                            & Added layers (CNN, FC, GRU) & 1,180,483 \\
+    \midrule
+    Path following          & \NoMaD & 18,259,915 \\
+                            & Direction embedding & 20,993 \\
+    \midrule
+    Total                   & & 75,274,514 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% 値は test_ws/src/fm_scenario_nav の weights/sim.pth（real.pth も同数）と UniDepth/weights/unidepth_v2_vits14_hf の重みのテンソルの要素数を数えたもの（BatchNormの統計量とマスクなどのバッファを除く）．
+%   NoMaDの元の重み（約1905万）は，使われないTransformer層 sa_layer（789,760）を含むため，本研究のモデルとは数が異なる．
 
 \begin{table}[H]
   \centering
@@ -48,28 +71,7 @@
   \end{tabular}
 \end{table}
 
-\begin{table}[H]
-  \centering
-  \caption{Number of parameters of the models}
-  \label{tab:param_count}
-  \begin{tabular}{llr}
-    \toprule
-    Module & Model & Parameters \\
-    \midrule
-    Corridor classification & \DINOvTwo{} ViT-S/14 (frozen) & 21,628,800 \\
-                            & UniDepthV2-S (frozen) & 34,184,323 \\
-                            & Added layers (CNN, FC, GRU) & 1,180,483 \\
-    \midrule
-    Path following          & \NoMaD & 18,259,915 \\
-                            & Direction embedding & 20,993 \\
-    \midrule
-    Total                   & & 75,274,514 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-% 値は test_ws/src/fm_scenario_nav の weights/sim.pth（real.pth も同数）と UniDepth/weights/unidepth_v2_vits14_hf の重みのテンソルの要素数を数えたもの（BatchNormの統計量とマスクなどのバッファを除く）．
-%   NoMaDの元の重み（約1905万）は，使われないTransformer層 sa_layer（789,760）を含むため，本研究のモデルとは数が異なる．
-
+\clearpage
 \section{学習のパラメータ}
 \label{sec:appendix_training}
 
@@ -80,6 +82,7 @@
   \centering
   \caption{Training parameters of the corridor-classification module}
   \label{tab:param_corridor}
+  \renewcommand{\arraystretch}{0.76}
   \begin{tabular}{ll}
     \toprule
     Parameter & Value \\
@@ -97,16 +100,20 @@
     \bottomrule
   \end{tabular}
 \end{table}
+\vspace{-0.5\baselineskip}
 % 値は test_ws/src/fm_scenario_nav/corridor_classifier/weights/sim.pth，real.pth に保存された学習設定から取った（両者で同じ）．
 
 \begin{table}[H]
   \centering
   \caption{Training parameters of the path-following module}
   \label{tab:param_path}
+  \renewcommand{\arraystretch}{0.76}
   \begin{tabular}{lll}
     \toprule
     Parameter & Stage 1 & Stage 2 \\
     \midrule
+    Loss                                     & \multicolumn{2}{l}{Mean squared error of the predicted noise} \\
+    Optimizer                                & \multicolumn{2}{l}{AdamW ($\beta_1=0.9$, $\beta_2=0.999$)} \\
     Learning rate of the direction embedding & $5\times10^{-4}$ & $5\times10^{-5}$ \\
     Learning rate of the diffusion model     & (frozen)         & $2\times10^{-6}$ \\
     Epochs                                   & 20               & 12 \\
@@ -116,7 +123,7 @@
     Gradient clipping (norm)                 & 1.0              & 1.0 \\
     Warm-up epochs                           & 4                & 2 \\
     Learning-rate schedule                   & \multicolumn{2}{l}{Warm-up, then cosine (to 0.1 times)} \\
-    Loss weight of each target direction     & \multicolumn{2}{l}{$\propto n^{-1/2}$ ($n$: number of samples)} \\
+    Loss weight of each target direction     & \multicolumn{2}{l}{$\propto N_c^{-1/2}$ ($N_c$: samples of direction $c$)} \\
     \bottomrule
   \end{tabular}
 \end{table}

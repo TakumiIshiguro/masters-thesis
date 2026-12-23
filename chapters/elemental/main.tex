@@ -7,10 +7,10 @@
 
 \subsection{ニューラルネットワークの学習}
 
-ニューラルネットワークは，線形変換と非線形な活性化関数からなる層を重ねることで，入力から出力への複雑な関数を表現するモデルである．
-学習では，学習データに対するモデルの出力と正解との誤差を損失関数で評価し，損失が小さくなるようにパラメータを更新する．
-パラメータに対する損失の勾配は誤差逆伝播法\cite{rumelhart1986}により求め，勾配に基づく最適化手法で更新を繰り返す．
-本研究では，最適化手法として，Adamの重み減衰を勾配による更新から分離したAdamW\cite{adamw}を用いる．
+ニューラルネットワークは，線形変換と非線形な活性化関数からなる層を重ねることで，入力から出力への複雑な関数を表すモデルである．
+学習では，学習データに対するモデルの出力と正解の誤差を損失関数で評価し，これが小さくなるようパラメータを更新する．
+パラメータに対する損失の勾配は誤差逆伝播法\cite{rumelhart1986}で求め，勾配に基づく最適化手法で更新を繰り返す．
+本研究では，Adamの重み減衰を勾配による更新から分離したAdamW\cite{adamw}を用いる．
 
 \subsection{畳み込みニューラルネットワーク}
 
@@ -34,7 +34,7 @@ Transformer\cite{vaswani2017}は，Attentionによって系列の要素間の関
 畳み込みが局所的な領域のみを参照するのに対し，Attentionは1つの層で系列中のすべての要素を参照できる．
 ただし，Attentionは要素の順序を区別しないため，位置の情報を表す位置埋め込みを入力に加える．
 Transformerは，複数のAttentionを並列に計算するマルチヘッドAttentionと全結合層を組み合わせたブロックを重ねて構成される．
-本研究で用いるViT，\DINOvTwo，ViNT，\NoMaD は，いずれもTransformerを基にしている．
+本研究で用いる\DINOvTwo，UniDepthV2，\NoMaD は，いずれもTransformerを含む．
 
 \subsection{GRU}
 
@@ -88,9 +88,9 @@ ViTの構成は，モデルの大きさとパッチの大きさを用いて，�
 得られた特徴は，特徴抽出器を凍結したまま小さな部分を学習するだけで，画像分類やセグメンテーション，深度推定など多様なタスクに利用できることが示されている．
 本研究では，通路分類モジュールで，\DINOvTwo のViT-S/14を凍結して観測画像の特徴の抽出に用いる．
 
-\subsection{UniDepth}
+\subsection{UniDepthV2}
 
-\UniDepth \cite{unidepth}は，単眼RGB画像から，カメラの内部パラメータを与えずに，絶対尺度の3次元点群を推定するモデルである．
+UniDepthV2の基になったUniDepth\cite{unidepth}は，単眼RGB画像から，カメラの内部パラメータを与えずに，絶対尺度の3次元点群を推定するモデルである．
 画像からカメラの情報を推定するカメラモジュールを持ち，各画素の光線の方向を表す密なカメラ表現を予測して，深度の推定の条件として用いる．
 出力は，方位角，仰角，対数深度からなる擬似的な球面座標で表し，カメラの表現と深度の表現を分離する．
 また，同じ場面を異なるカメラで撮影した状況を模擬するように画像を幾何的に変換し，変換の前後で深度の特徴が一致するように学習する，幾何的な不変性の損失を導入している．
@@ -123,6 +123,7 @@ Diffusion Policy\cite{diffusion_policy}は，拡散モデルをロボットの�
 拡散モデルは複数の峰を持つ分布を表現できるため，このような場面でもいずれかの適切な行動を生成できる．
 本研究で用いる\NoMaD も，この方法でwaypoint列を生成する．
 
+\clearpage
 \section{視覚ナビゲーションの基盤モデル}
 \label{sec:elemental_vnm}
 
@@ -143,6 +144,7 @@ waypointは，ロボットの最高速度で正規化した相対位置で表す
 パラメータ数は約1900万である．
 本研究では，ゴール画像を常にマスクしたときの観測の表現に目標方向の埋め込みを加えることで，ゴール画像の代わりに目標方向でwaypoint列の生成を条件付ける（\secref{sec:path_following}）．
 
+\clearpage
 \section{衝突回避}
 \label{sec:related_care}
 
@@ -180,7 +182,16 @@ ROSでは，機能ごとに分けたプログラムをノードとして実行�
 Gazebo\cite{koenig2004}は，物理演算を含む3次元のロボットシミュレータであり，ROSと連携して用いられる．
 ロボットや建物のモデルを配置し，カメラやLiDARなどのセンサの計測を模擬できる．
 本研究では，\chapref{chap:experiment}の実験で，Gazebo上の建物のモデルでロボットを走行させる．
+Gazeboで建物のモデルにロボットを配置した画面の例を\figref{fig:metric_navigation}の左に示す．
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{images/metric_navigation.png}
+  \caption{Navigation based on a metric map (left: robot in Gazebo, right: map and planned path)}
+  \label{fig:metric_navigation}
+\end{figure}
+
+\clearpage
 \section{メトリックマップに基づくナビゲーション}
 \label{sec:metric_navigation}
 
@@ -189,15 +200,9 @@ Gazebo\cite{koenig2004}は，物理演算を含む3次元のロボットシミ�
 自己位置推定には，パーティクルフィルタを用いるモンテカルロ位置推定（MCL）が広く用いられる\cite{thrun2005}．
 MCLでは，ロボットの位置と向きの候補を多数のパーティクルで表し，オドメトリに基づいて各パーティクルを移動させたのち，LiDARの計測と地図との一致の度合いに応じて重みを与え，重みに基づいてパーティクルを選び直す．
 次に，推定した自己位置から目的地までの経路を地図上で計画し，その経路に沿うようにロボットを制御する．
-ROS Navigation Stack\cite{ros_navigation}を用いた走行の例を\figref{fig:metric_navigation}に示す．
+メトリックマップに基づくナビゲーションの例を\figref{fig:metric_navigation}に示す．
+図の右では，占有格子地図の上に，ロボットの外形，経由点，計画した経路，および障害物の周囲に設定したコストの分布を表示している．
 
-本研究では，データセットを収集する際に，学習環境でこのナビゲーションによりロボットを経由点列に沿って走行させる（\secref{sec:dataset}）．
+本研究では，データセットを収集する際に，学習環境でROS Navigation Stack\cite{ros_navigation}を用いたこのナビゲーションによりロボットを経由点列に沿って走行させる（\secref{sec:dataset}）．
 走行中に記録した自己位置から経路追従モジュールの教師を作成し，経由点に設定した通路形状から通路分類モジュールのラベルを作成する．
 学習したシステムの実行時には，メトリックマップと自己位置推定を用いない．
-
-\begin{figure}[tb]
-  \centering
-  \includegraphics[width=0.8\linewidth]{images/metric_navigation.pdf}
-  \caption{Navigation based on a metric map}
-  \label{fig:metric_navigation}
-\end{figure}

@@ -10,25 +10,23 @@
 @inproceedings{scenario_si2023,
   author    = {{春山 健太} and {藤原 柾} and {馬場 琉生} and {石黒 巧} and {上田 隆一} and {林原 靖男}},
   title     = {視覚と行動のend-to-end学習により経路追従行動をオンラインで模倣する手法の提案 -トポロジカルマップとシナリオに基づく経路選択機能の追加と検討-},
-  booktitle = {第24回計測自動制御学会システムインテグレーション部門講演会（SI2023）},
-  pages     = {1B4-03},
+  booktitle = {第24回計測自動制御学会システムインテグレーション部門講演会（SI2023）, 1B4-03},
   year      = {2023},
   langid    = {japanese}
 }
 
-@misc{care,
-  title         = {{CARE}: Enhancing Safety of Visual Navigation through Collision Avoidance via Repulsive Estimation},
-  author        = {Kim, Joonkyung and Sim, Joonyeol and Kim, Woojun and Sycara, Katia and Nam, Changjoo},
-  year          = {2025},
-  eprint        = {2506.03834},
-  archiveprefix = {arXiv},
-  primaryclass  = {cs.RO},
-  url           = {https://arxiv.org/abs/2506.03834}
+@inproceedings{care,
+  title     = {{CARE}: Enhancing Safety of Visual Navigation through Collision Avoidance via Repulsive Estimation},
+  author    = {Kim, Joonkyung and Sim, Joonyeol and Kim, Woojun and Sycara, Katia P. and Nam, Changjoo},
+  booktitle = {Proceedings of the Conference on Robot Learning},
+  pages     = {3704--3719},
+  year      = {2025},
+  url       = {https://proceedings.mlr.press/v305/kim25c.html}
 }
 
 @inproceedings{vint,
   title     = {{ViNT}: A Foundation Model for Visual Navigation},
-  author    = {Shah, Dhruv and Sridhar, Ajay and Dashora, N. and Stachowicz, Kyle and Black, Kevin and Hirose, Noriaki and Levine, Sergey},
+  author    = {Shah, Dhruv and Sridhar, Ajay and Dashora, Nitish and Stachowicz, Kyle and Black, Kevin and Hirose, Noriaki and Levine, Sergey},
   booktitle = {Proceedings of the Conference on Robot Learning},
   pages     = {711--733},
   year      = {2023},
@@ -117,16 +115,16 @@
 @inproceedings{shimada2020,
   author    = {{島田 滉己} and {上田 隆一} and {林原 靖男}},
   title     = {トポロジカルマップを用いたシナリオによるナビゲーションの提案 -シナリオに基づく実ロボットのナビゲーション-},
-  booktitle = {第21回計測自動制御学会システムインテグレーション部門講演会（SI2020）},
-  pages     = {1H2-04},
+  booktitle = {第21回計測自動制御学会システムインテグレーション部門講演会（SI2020）, 1H2-04},
   year      = {2020},
   langid    = {japanese}
 }
 
 @misc{ros_navigation,
-  author       = {ros-planning},
+  author       = {{ros-planning}},
   title        = {{ROS} Navigation Stack},
-  howpublished = {\url{https://github.com/ros-planning/navigation}}
+  howpublished = {\url{https://github.com/ros-planning/navigation}},
+  note         = {（参照 2026-12-23）}
 }
 
 @techreport{pure_pursuit,
@@ -139,17 +137,11 @@
 
 @misc{icart,
   author       = {{T-frog Project}},
-  title        = {i-Cart mini},
-  howpublished = {\url{https://t-frog.com/products/icart_mini/}}
+  title        = {{i-Cart} mini},
+  howpublished = {\url{https://t-frog.com/products/icart_mini/}},
+  note         = {（参照 2026-12-23）}
 }
 
-@book{siegwart2011,
-  author    = {Siegwart, Roland and Nourbakhsh, Illah Reza and Scaramuzza, Davide},
-  title     = {Introduction to Autonomous Mobile Robots},
-  edition   = {2nd},
-  publisher = {MIT Press},
-  year      = {2011}
-}
 
 @article{raj2022,
   author  = {Raj, Ravi and Kos, Andrzej},
@@ -168,15 +160,6 @@
   year      = {2005}
 }
 
-@article{hara2020,
-  author  = {Hara, Yoshitaka and Tomizawa, Tetsuo and Date, Hisashi and Kuroda, Yoji and Tsubouchi, Takashi},
-  title   = {Tsukuba Challenge 2019: Task Settings and Experimental Results},
-  journal = {Journal of Robotics and Mechatronics},
-  volume  = {32},
-  number  = {6},
-  pages   = {1104--1111},
-  year    = {2020}
-}
 
 @inproceedings{imai2024,
   author    = {{今井 悠月} and {井口 颯人} and {樋高 聖人} and {春山 健太} and {藤原 柾} and {高橋 祐樹} and {白須 和暉} and {野村 駿斗} and {望月 悠矢} and {馬場 琉生} and {村林 孝太郎} and {桜井 真希} and {中村 雄一} and {長島 昂生} and {上田 隆一} and {林原 靖男}},
@@ -197,6 +180,7 @@
 @misc{bojarski2016,
   author        = {Bojarski, Mariusz and Del Testa, Davide and Dworakowski, Daniel and Firner, Bernhard and Flepp, Beat and Goyal, Prasoon and Jackel, Lawrence D. and Monfort, Mathew and Muller, Urs and Zhang, Jiakai and Zhang, Xin and Zhao, Jake and Zieba, Karol},
   title         = {End to End Learning for Self-Driving Cars},
+  howpublished  = {arXiv:1604.07316},
   year          = {2016},
   eprint        = {1604.07316},
   archiveprefix = {arXiv},
@@ -204,11 +188,12 @@
   url           = {https://arxiv.org/abs/1604.07316}
 }
 
-@misc{soumu2018,
-  author       = {{総務省}},
-  title        = {平成30年版 情報通信白書},
-  year         = {2018},
-  howpublished = {\url{https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/h30/html/nd101100.html}},
+@misc{koreishakai2026,
+  author       = {{内閣府}},
+  title        = {令和8年版 高齢社会白書},
+  year         = {2026},
+  howpublished = {\url{https://www8.cao.go.jp/kourei/whitepaper/w-2026/html/zenbun/s1_1_1.html}},
+  note         = {（参照 2026-12-23）},
   langid       = {japanese}
 }
 
@@ -217,6 +202,7 @@
   title        = {令和8年版 情報通信白書},
   year         = {2026},
   howpublished = {\url{https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/r08/html/nd122250.html}},
+  note         = {（参照 2026-12-23）},
   langid       = {japanese}
 }
 
@@ -259,6 +245,7 @@
 @misc{bommasani2021,
   author        = {Bommasani, Rishi and Hudson, Drew A. and Adeli, Ehsan and Altman, Russ and Arora, Simran and others},
   title         = {On the Opportunities and Risks of Foundation Models},
+  howpublished  = {arXiv:2108.07258},
   year          = {2021},
   eprint        = {2108.07258},
   archiveprefix = {arXiv},
@@ -274,14 +261,15 @@
   url       = {https://arxiv.org/abs/2202.10054}
 }
 
-@misc{unidepthv2,
-  author        = {Piccinelli, Luigi and Sakaridis, Christos and Yang, Yung-Hsu and Segu, Mattia and Li, Siyuan and Abbeloos, Wim and Van Gool, Luc},
-  title         = {{UniDepthV2}: Universal Monocular Metric Depth Estimation Made Simpler},
-  year          = {2025},
-  eprint        = {2502.20110},
-  archiveprefix = {arXiv},
-  primaryclass  = {cs.CV},
-  url           = {https://arxiv.org/abs/2502.20110}
+@article{unidepthv2,
+  author  = {Piccinelli, Luigi and Sakaridis, Christos and Yang, Yung-Hsu and Segu, Mattia and Li, Siyuan and Abbeloos, Wim and Van Gool, Luc},
+  title   = {{UniDepthV2}: Universal Monocular Metric Depth Estimation Made Simpler},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {48},
+  number  = {3},
+  pages   = {2354--2367},
+  year    = {2026},
+  doi     = {10.1109/TPAMI.2025.3628473}
 }
 
 @inproceedings{quigley2009,
